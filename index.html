@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>미세먼지 줄기와 잎 그림 — 4단계</title>
+
+  <!-- 폰트: 온라인이면 Noto Sans KR, 오프라인이면 시스템 한글 폰트로 폴백 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===== 디자인 토큰 (triangle-centers-worksheet 계승) ===== */
+    :root {
+      --navy:       #1c3a6b;
+      --ink:        #212529;
+      --ink-2:      #495057;
+      --muted:      #6c757d;
+      --bg:         #f8f9fa;
+      --line:       #dee2e6;
+      --line-2:     #ced4da;
+      --blue:       #4263eb;
+      --blue-hover: #3451c7;
+      --blue-light: #748ffc;
+      --blue-soft:  #edf2ff;
+      --amber:      #f5a623;
+      --amber-soft: #fdecc8;
+      --amber-wash: #fffaf1;
+      --amber-ink:  #8a5a00;
+
+      /* 슬라이드 기준 좌표계 (1280×720 에 디자인 후 통째로 scale) */
+      --slide-w: 1280px;
+      --slide-h: 720px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== 뷰포트 / 슬라이드 영역 / 스케일 ===== */
+    .viewport {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .stage-area {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+    }
+
+    /* 1280×720 캔버스를 JS 가 화면에 맞게 scale */
+    .deck {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      overflow: hidden;
+      transform-origin: center center;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 18px 60px rgba(28, 58, 107, 0.18);
+    }
+
+    .track {
+      display: flex;
+      width: max-content;
+      height: 100%;
+      transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .slide {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    /* ===== 표지 (SAMR 사다리) ===== */
+    .cover {
+      display: flex;
+      flex-direction: column;
+      padding: 52px 60px 56px;
+      background: linear-gradient(180deg, #ffffff 0%, #f3f6ff 100%);
+    }
+
+    .cover-title {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      color: var(--navy);
+      margin-bottom: 30px;
+    }
+
+    .cover-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 108px;
+      gap: 18px;
+    }
+
+    .ladder { display: flex; flex-direction: column; gap: 18px; }
+
+    .rung {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      padding: 0 34px;
+      border-radius: 14px;
+    }
+    .rung-badge {
+      width: 54px; height: 54px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 23px; font-weight: 800;
+    }
+    .rung-name { width: 116px; flex-shrink: 0; font-size: 25px; font-weight: 800; }
+    .rung-desc { font-size: 17px; font-weight: 500; line-height: 1.45; }
+
+    .rung--s { background: #dbe4ff; }
+    .rung--s .rung-badge { background: var(--blue); color: #fff; }
+    .rung--s .rung-name { color: var(--navy); }
+    .rung--s .rung-desc { color: #43557d; }
+
+    .rung--a { background: #bccbf7; }
+    .rung--a .rung-badge { background: var(--blue); color: #fff; }
+    .rung--a .rung-name { color: var(--navy); }
+    .rung--a .rung-desc { color: #394c76; }
+
+    .rung--m { background: var(--blue); }
+    .rung--m .rung-badge { background: #fff; color: var(--blue); }
+    .rung--m .rung-name { color: #fff; }
+    .rung--m .rung-desc { color: #fff; }
+
+    .rung--r { background: var(--amber); }
+    .rung--r .rung-badge { background: #fff; color: var(--amber-ink); }
+    .rung--r .rung-name { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.32); }
+    .rung--r .rung-desc { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.32); }
+
+    .groups { display: flex; flex-direction: column; gap: 18px; }
+    .group {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+    .group--transform { background: var(--amber-soft); color: #b07400; }
+    .group--enhance   { background: #e4eaff;          color: #3b5bdb; }
+
+    /* ===== 단계 슬라이드 공통 ===== */
+    .stage {
+      --accent: var(--blue);
+      --accent-soft: var(--blue-soft);
+      --accent-ink: #2b4acb;
+      --accent-on: #ffffff;
+      display: flex;
+      flex-direction: column;
+      padding: 40px 56px 48px;
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 30px;
+    }
+
+    .rail { list-style: none; display: flex; gap: 8px; }
+    .rail-step {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 14px; font-weight: 700;
+      color: #495057;
+      background: #f1f3f5;
+      border: 1px solid #e9ecef;
+    }
+    .rail-step b {
+      display: grid; place-items: center;
+      width: 21px; height: 21px;
+      border-radius: 50%;
+      background: #ced4da; color: #495057;
+      font-size: 12px;
+    }
+    .rail-step.is-done { color: var(--accent-ink); background: var(--accent-soft); border-color: transparent; }
+    .rail-step.is-done b { background: var(--accent); color: var(--accent-on); }
+    .rail-step.is-active { color: var(--accent-on); background: var(--accent); border-color: var(--accent); }
+    .rail-step.is-active b { background: #fff; color: var(--accent-ink); }
+
+    .stage-group {
+      font-size: 14px; font-weight: 800; letter-spacing: 1px;
+      color: var(--accent-ink);
+      background: var(--accent-soft);
+      padding: 7px 16px;
+      border-radius: 999px;
+    }
+
+    .stage-body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 44px;
+      align-items: center;
+    }
+
+    .stage-id { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+    .stage-badge {
+      width: 54px; height: 54px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--accent); color: var(--accent-on);
+      font-size: 26px; font-weight: 800;
+    }
+    .stage-kicker { font-size: 15px; font-weight: 700; color: var(--accent-ink); letter-spacing: 0.3px; }
+    .stage-title { font-size: 36px; font-weight: 800; color: var(--navy); line-height: 1.1; }
+
+    .stage-lead { font-size: 19px; font-weight: 600; color: var(--ink); line-height: 1.5; margin-bottom: 16px; }
+
+    .stage-key {
+      display: flex; align-items: flex-start; gap: 14px;
+      background: var(--accent-soft);
+      border-left: 5px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .stage-key-label {
+      flex-shrink: 0;
+      font-size: 13px; font-weight: 800; letter-spacing: 1px;
+      color: var(--accent-on); background: var(--accent);
+      padding: 4px 11px; border-radius: 6px;
+      margin-top: 2px;
+    }
+    .stage-key p { font-size: 16px; font-weight: 500; color: var(--ink); line-height: 1.55; }
+
+    /* 체험 요소가 들어갈 자리 (내용 채우기 단계에서 교체) */
+    .stage-slot {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px;
+      min-height: 64px;
+      border: 2px dashed var(--line-2);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 15px; font-weight: 600;
+      background: rgba(255, 255, 255, 0.5);
+    }
+    .stage-slot::before { content: "🛠"; font-size: 17px; }
+
+    /* 줄기와 잎 그림 카드 (시각요소) */
+    .stage-visual { align-self: center; }
+    .sl-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(28, 58, 107, 0.08);
+      overflow: hidden;
+    }
+    .sl-card-head {
+      background: var(--accent);
+      color: var(--accent-on);
+      font-size: 16px; font-weight: 700;
+      padding: 13px 20px;
+      text-align: center;
+    }
+    .sl-table { width: 100%; border-collapse: collapse; }
+    .sl-table th, .sl-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 11px 16px;
+      vertical-align: top;
+    }
+    .sl-table thead th {
+      font-size: 14px; font-weight: 800; color: var(--ink-2);
+      background: #f8f9fa;
+      text-align: center;
+    }
+    .sl-table .stem {
+      width: 64px;
+      text-align: center;
+      font-size: 19px; font-weight: 800; color: var(--accent-ink);
+      background: var(--accent-soft);
+      border-right: 2px solid var(--accent);
+    }
+    .sl-table .leaf {
+      font-size: 17px; font-weight: 600; color: var(--ink);
+      letter-spacing: 2.5px;
+      line-height: 1.7;
+    }
+    .sl-foot {
+      font-size: 13px; color: var(--muted);
+      text-align: right;
+      padding: 10px 18px;
+      background: #fbfcfe;
+    }
+
+    /* ===== 대체: 주어진 자료(좌) + 직접 채우는 틀(우) ===== */
+    .stage-body--sub { align-items: start; }
+
+    .data-card {
+      margin-top: 2px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px 16px;
+      background: #f8f9fa;
+    }
+    .data-title { font-size: 15px; font-weight: 700; color: var(--ink-2); margin-bottom: 9px; }
+    .data-unit { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .data-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+    .data-cell {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      text-align: center;
+      padding: 7px 0;
+      font-size: 15px; font-weight: 600; color: var(--ink);
+    }
+
+    .frame-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(28, 58, 107, 0.08);
+      overflow: hidden;
+    }
+    .frame-head {
+      background: var(--accent);
+      color: var(--accent-on);
+      font-size: 16px; font-weight: 700;
+      padding: 13px 20px;
+      text-align: center;
+    }
+    .frame-table { width: 100%; border-collapse: collapse; }
+    .frame-table thead th {
+      font-size: 14px; font-weight: 800; color: var(--ink-2);
+      background: #f8f9fa;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .frame-table thead th:first-child { width: 88px; }
+    .frame-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 9px 14px;
+    }
+    .frame-table .stem-cell {
+      background: var(--accent-soft);
+      border-right: 2px solid var(--accent);
+      text-align: center;
+    }
+    .stem-in {
+      width: 50px; text-align: center;
+      font-size: 18px; font-weight: 800; color: var(--accent-ink);
+      font-family: inherit;
+      border: 1px solid var(--line-2); border-radius: 6px;
+      padding: 5px 0; background: #fff;
+    }
+    .leaf-in {
+      width: 100%;
+      font-size: 16px; font-weight: 600; color: var(--ink);
+      letter-spacing: 2px; font-family: inherit;
+      border: 1px solid var(--line-2); border-radius: 6px;
+      padding: 7px 10px; background: #fff;
+    }
+    .leaf-in::placeholder { color: #adb5bd; font-weight: 400; letter-spacing: 0; }
+    .stem-in:focus, .leaf-in:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .frame-note {
+      font-size: 13px; color: var(--ink-2);
+      padding: 12px 18px 10px;
+      background: #fbfcfe;
+      line-height: 1.5;
+    }
+    .frame-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 18px 16px;
+      background: #fbfcfe;
+    }
+    .btn-download {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 16px;
+      border: none; border-radius: 7px;
+      background: var(--accent); color: var(--accent-on);
+      font-family: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-download:hover { opacity: 0.9; }
+    .btn-download:active { transform: scale(0.97); }
+
+    .frame-meta {
+      display: flex;
+      gap: 18px;
+      padding: 2px 18px 10px;
+      background: #fbfcfe;
+    }
+    .meta-field {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 700; color: var(--ink-2);
+    }
+    .meta-in {
+      font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink);
+      border: 1px solid var(--line-2); border-radius: 6px;
+      padding: 6px 10px; background: #fff;
+    }
+    #stuNo, #augStuNo, #modStuNo, #rStuNo { width: 110px; }
+    #stuName, #augStuName, #modStuName, #rStuName { width: 140px; }
+    .meta-in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    /* ===== 확대(A): 빗금/드래그 배치 ===== */
+    .aug-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .aug-toolbar-label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+    .aug-modes { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; }
+    .aug-mode {
+      padding: 7px 15px; border: none; background: #fff;
+      font-family: inherit; font-size: 14px; font-weight: 700; color: var(--ink-2);
+      cursor: pointer; transition: background 0.12s;
+    }
+    .aug-mode + .aug-mode { border-left: 1px solid var(--line-2); }
+    .aug-mode.is-active { background: var(--accent); color: var(--accent-on); }
+    .aug-counter { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+    .aug-hint { font-size: 12.5px; color: #5c636b; margin: -2px 0 9px; min-height: 1.1em; }
+
+    .aug-cell { cursor: pointer; font-family: inherit; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+    .aug-cell:hover:not(.is-used) { border-color: var(--accent); background: var(--accent-soft); }
+    .aug-cell.is-pending { background: var(--accent); color: var(--accent-on); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .aug-cell.is-used { color: #6c757d; text-decoration: line-through; background: #f1f3f5; border-color: #e9ecef; }
+    .aug-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .aug-frame .stem-cell { font-size: 18px; font-weight: 800; color: var(--accent-ink); }
+    .aug-leaf-cell { transition: background 0.12s; cursor: pointer; }
+    .aug-leaf-cell.is-drop { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+    .aug-leaf-cell:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+    .aug-leaves { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 26px; max-height: 116px; overflow-y: auto; }
+    .aug-leaf {
+      display: inline-grid; place-items: center;
+      min-width: 22px; height: 26px; padding: 0 6px;
+      background: var(--accent-soft); color: var(--accent-ink);
+      border-radius: 6px; font-size: 15px; font-weight: 700;
+      cursor: pointer; transition: background 0.12s, box-shadow 0.12s;
+    }
+    .aug-leaf:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .aug-leaf.is-wrong { background: #ffe3e3; color: #b81d1d; }
+    .aug-leaf.is-wrong:hover { background: #ffc9c9; color: #a51111; box-shadow: inset 0 0 0 1.5px #ff8787; }
+    .aug-leaf-empty { font-size: 12.5px; color: var(--muted); }
+
+    .btn-ghost-sm {
+      padding: 9px 14px; border: 1px solid var(--line-2); border-radius: 7px;
+      background: #fff; color: var(--ink-2);
+      font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-ghost-sm:hover { background: #f1f3f5; }
+
+    /* ===== 수정(M): 채점 피드백 ===== */
+    .mod-feedback {
+      margin: 0 18px 16px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 13.5px; font-weight: 600; line-height: 1.5;
+    }
+    .mod-feedback--success { color: #237a36; background: #ebfbee; border: 1px solid #b2f2bb; }
+    .mod-feedback--warning { color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; }
+    .mod-feedback--info    { color: #1864ab; background: #e7f5ff; border: 1px solid #a5d8ff; }
+
+    /* ===== 재정의(R): 도시·연·월 → (시뮬)실데이터 비교·탐구 ===== */
+    .r-body { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+    .r-top { display: flex; flex-direction: column; gap: 10px; }
+    .stage-id--sm { margin-bottom: 0; flex-wrap: wrap; }
+    .stage-id--sm .stage-badge { width: 46px; height: 46px; font-size: 22px; }
+    .stage-id--sm .stage-title { font-size: 30px; }
+    .stage-lead--inline { font-size: 14px; font-weight: 600; color: var(--ink-2); margin: 0 0 0 auto; align-self: center; }
+    .stage-lead--inline b { color: #8a5a00; }
+
+    .r-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fbfcfe; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+    .r-ctl-tag { font-size: 13px; font-weight: 800; color: var(--navy); }
+    .r-ctl-tag--b { color: #8a5a00; }
+    .r-controls select, .r-controls input {
+      font-family: inherit; font-size: 14px; font-weight: 600; color: var(--ink);
+      padding: 6px 9px; border: 1px solid var(--line-2); border-radius: 7px; background: #fff;
+    }
+    .r-controls select { cursor: pointer; }
+    .r-controls .r-year { width: 80px; }
+    .r-controls .r-month { width: 60px; }
+    .r-controls input[type="number"] { -moz-appearance: textfield; }
+    .r-controls input[type="number"]::-webkit-inner-spin-button,
+    .r-controls input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .r-controls select:focus, .r-controls input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .r-vs { font-size: 13px; font-weight: 800; color: var(--amber-ink); margin: 0 2px; }
+    #rLoad { margin-left: auto; }
+    #rLoad:disabled { opacity: 0.6; cursor: default; }
+
+    .r-main { display: grid; grid-template-columns: 1fr 380px; gap: 22px; align-items: start; }
+
+    .b2b-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 28px rgba(28, 58, 107, 0.08); overflow: hidden; }
+    .b2b-scroll { max-height: 380px; overflow-y: auto; }
+    .b2b-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .b2b-table th, .b2b-table td { border-bottom: 1px solid #f1f3f5; padding: 2px 8px; vertical-align: middle; }
+    .b2b-table thead th { position: sticky; top: 0; z-index: 1; background: #f8f9fa; font-size: 13px; font-weight: 800; color: var(--ink-2); padding: 9px 8px; border-bottom: 1px solid var(--line); }
+    .b2b-a { text-align: right; width: calc((100% - 64px) / 2); }
+    .b2b-b { text-align: left; width: calc((100% - 64px) / 2); }
+    .b2b-s { width: 64px; text-align: center; font-size: 17px; font-weight: 800; color: #8a5a00; background: var(--amber-soft); border-left: 2px solid var(--amber); border-right: 2px solid var(--amber); }
+    .b2b-table thead th.b2b-s { background: var(--amber-soft); color: #8a5a00; }
+    .b2b-stats { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; background: #fbfcfe; font-size: 12.5px; font-weight: 700; color: var(--ink-2); border-top: 1px solid var(--line); }
+    .r-empty, .r-loading { text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; padding: 38px 16px; }
+    .r-loading { color: #8a5a00; }
+
+    .r-leaf {
+      display: inline-grid; place-items: center; min-width: 18px; height: 21px; padding: 0 4px; margin: 1px;
+      background: #eef1f6; color: #3a4254; border-radius: 5px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: box-shadow 0.12s;
+    }
+    .r-leaf:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+    .r-leaf.is-outlier { background: var(--amber-soft); color: #8a5a00; box-shadow: inset 0 0 0 1px #f3c969; }
+    .r-leaf.is-active { box-shadow: 0 0 0 2px var(--navy); }
+
+    .r-ask { font-size: 13.5px; color: var(--ink); line-height: 1.5; margin-bottom: 8px; }
+    .r-ask b { color: #8a5a00; }
+    .r-analysis {
+      width: 100%; min-height: 92px; resize: vertical;
+      font-family: inherit; font-size: 13px; line-height: 1.55; color: var(--ink);
+      border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px; background: #fff; margin-bottom: 12px;
+    }
+    .r-analysis:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .r-story { min-height: 50px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; font-size: 13px; color: var(--ink); line-height: 1.5; margin-bottom: 12px; }
+    .r-story--outlier { background: #fffaf1; border-color: #f3c969; color: #7a4f00; font-weight: 600; }
+    .r-actions { display: flex; justify-content: flex-end; }
+
+    /* ===== 단계별 강조색 ===== */
+    .stage--sub, .stage--aug, .stage--mod {
+      --accent: var(--blue);
+      --accent-soft: var(--blue-soft);
+      --accent-ink: #2b4acb;
+      --accent-on: #ffffff;
+    }
+    /* 재정의 = 사다리 맨 위, 앰버 강조 (밝은 앰버 + 진한 글자로 대비 확보) */
+    .stage--red {
+      --accent: var(--amber);
+      --accent-soft: var(--amber-soft);
+      --accent-ink: var(--amber-ink);
+      --accent-on: #5a3d00;
+      background: linear-gradient(180deg, #ffffff 0%, var(--amber-wash) 100%);
+    }
+    .stage--red .stage-title { color: var(--accent-ink); }
+
+    /* ===== 네비게이션 ===== */
+    .nav {
+      flex-shrink: 0;
+      height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: #fff;
+      border-top: 1px solid var(--line);
+    }
+    .nav-btn {
+      width: 46px; height: 46px;
+      display: grid; place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--line-2);
+      background: #fff;
+      color: var(--ink-2);
+      font-size: 20px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s, transform 0.1s;
+    }
+    .nav-btn:hover:not(:disabled) { background: #f1f3f5; }
+    .nav-btn:active:not(:disabled) { transform: scale(0.94); }
+    .nav-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .nav-indicator {
+      min-width: 92px;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-2);
+      letter-spacing: 0.5px;
+    }
+    .nav-indicator small { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+
+    /* ===== 워터마크 ===== */
+    .watermark {
+      position: fixed;
+      right: 0.9rem; bottom: 0.5rem;
+      font-size: 0.72rem;
+      color: #adb5bd;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      user-select: none;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewport">
+
+    <div class="stage-area">
+      <div class="deck" id="deck" role="group" aria-roledescription="슬라이드쇼" aria-label="미세먼지 줄기와 잎 그림 4단계">
+        <div class="track" id="track">
+
+          <!-- ===== 0. 표지 ===== -->
+          <section class="slide cover" aria-roledescription="슬라이드" aria-label="표지">
+            <h1 class="cover-title">실제로 우리가 만들 수 있는 것 — 줄기와 잎 그림</h1>
+            <div class="cover-body">
+              <div class="ladder">
+                <div class="rung rung--r">
+                  <span class="rung-badge">4</span>
+                  <span class="rung-name">실데이터</span>
+                  <span class="rung-desc">진짜 데이터(작년·재작년·타 지역)를 불러와 비교·탐구</span>
+                </div>
+                <div class="rung rung--m">
+                  <span class="rung-badge">3</span>
+                  <span class="rung-name">랜덤채점</span>
+                  <span class="rung-desc">미세먼지 같은 변량을 랜덤 출제 + 자동채점 → 설명 후 무한 연습</span>
+                </div>
+                <div class="rung rung--a">
+                  <span class="rung-badge">2</span>
+                  <span class="rung-name">입력보조</span>
+                  <span class="rung-desc">빗금치기·드래그·자동정렬로 입력 보조 — 오류·시간↓, 본질에 집중</span>
+                </div>
+                <div class="rung rung--s">
+                  <span class="rung-badge">1</span>
+                  <span class="rung-name">활동지</span>
+                  <span class="rung-desc">30일치 자료로 줄기와 잎 그림 그리기 (손글씨 → 디지털 활동지)</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===== 1. 대체 (S) ===== -->
+          <section class="slide stage stage--sub" aria-roledescription="슬라이드" aria-label="1단계 대체">
+            <header class="stage-head">
+              <ol class="rail">
+                <li class="rail-step is-active"><b>1</b> 활동지</li>
+                <li class="rail-step"><b>2</b> 입력보조</li>
+                <li class="rail-step"><b>3</b> 랜덤채점</li>
+                <li class="rail-step"><b>4</b> 실데이터</li>
+              </ol>
+              
+            </header>
+            <div class="stage-body stage-body--sub">
+              <div class="stage-main">
+                <div class="stage-id">
+                  <span class="stage-badge">1</span>
+                  <div>
+                    <p class="stage-kicker">1단계</p>
+                    <h2 class="stage-title">디지털 활동지</h2>
+                  </div>
+                </div>
+                <p class="stage-lead">30일치 미세먼지 자료로 줄기와 잎 그림 그리기</p>
+                <div class="stage-key">
+                  <span class="stage-key-label">핵심</span>
+                  <p>자료와 빈 틀이 주어짐 → 줄기를 채우고 잎을 채운다. 손으로 쓰던 걸 타자로 — 도구만 바뀌고 하는 일은 그대로.</p>
+                </div>
+                <div class="data-card">
+                  <p class="data-title">○○년 4월 서울특별시 미세먼지(PM2.5) 농도 <span class="data-unit">단위: ㎍/㎥ · 변량 30개</span></p>
+                  <div class="data-grid">
+                    <span class="data-cell">19</span><span class="data-cell">38</span><span class="data-cell">50</span><span class="data-cell">19</span><span class="data-cell">29</span><span class="data-cell">16</span><span class="data-cell">10</span><span class="data-cell">18</span><span class="data-cell">12</span><span class="data-cell">15</span>
+                    <span class="data-cell">32</span><span class="data-cell">34</span><span class="data-cell">22</span><span class="data-cell">29</span><span class="data-cell">40</span><span class="data-cell">14</span><span class="data-cell">16</span><span class="data-cell">17</span><span class="data-cell">23</span><span class="data-cell">18</span>
+                    <span class="data-cell">19</span><span class="data-cell">16</span><span class="data-cell">13</span><span class="data-cell">13</span><span class="data-cell">19</span><span class="data-cell">14</span><span class="data-cell">18</span><span class="data-cell">14</span><span class="data-cell">12</span><span class="data-cell">15</span>
+                  </div>
+                </div>
+              </div>
+              <aside class="stage-visual">
+                <div class="frame-card">
+                  <div class="frame-head">줄기와 잎 그림 — 직접 채우기</div>
+                  <table class="frame-table">
+                    <thead><tr><th>줄기</th><th>잎</th></tr></thead>
+                    <tbody>
+                      <tr><td class="stem-cell"><input class="stem-in" type="text" inputmode="numeric" aria-label="1번째 줄기"></td><td><input class="leaf-in" type="text" placeholder="자료를 보고 잎을 입력" aria-label="1번째 잎"></td></tr>
+                      <tr><td class="stem-cell"><input class="stem-in" type="text" inputmode="numeric" aria-label="2번째 줄기"></td><td><input class="leaf-in" type="text" placeholder="자료를 보고 잎을 입력" aria-label="2번째 잎"></td></tr>
+                      <tr><td class="stem-cell"><input class="stem-in" type="text" inputmode="numeric" aria-label="3번째 줄기"></td><td><input class="leaf-in" type="text" placeholder="자료를 보고 잎을 입력" aria-label="3번째 잎"></td></tr>
+                      <tr><td class="stem-cell"><input class="stem-in" type="text" inputmode="numeric" aria-label="4번째 줄기"></td><td><input class="leaf-in" type="text" placeholder="자료를 보고 잎을 입력" aria-label="4번째 잎"></td></tr>
+                      <tr><td class="stem-cell"><input class="stem-in" type="text" inputmode="numeric" aria-label="5번째 줄기"></td><td><input class="leaf-in" type="text" placeholder="자료를 보고 잎을 입력" aria-label="5번째 잎"></td></tr>
+                    </tbody>
+                  </table>
+                  <p class="frame-note">✍️ 손으로 쓰던 걸 그대로 타자로 옮길 뿐 — 자동 정렬·계산·채점 도움은 없다(종이 활동지와 똑같음).</p>
+                  <div class="frame-meta">
+                    <label class="meta-field">학번 <input class="meta-in" id="stuNo" type="text" inputmode="numeric" aria-label="학번"></label>
+                    <label class="meta-field">이름 <input class="meta-in" id="stuName" type="text" aria-label="이름"></label>
+                  </div>
+                  <div class="frame-actions">
+                    <button class="btn-download" id="dlPlot" type="button">📥 줄기와 잎 그림 이미지로 저장</button>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ===== 2. 확대 (A) ===== -->
+          <section class="slide stage stage--aug" aria-roledescription="슬라이드" aria-label="2단계 확대">
+            <header class="stage-head">
+              <ol class="rail">
+                <li class="rail-step is-done"><b>1</b> 활동지</li>
+                <li class="rail-step is-active"><b>2</b> 입력보조</li>
+                <li class="rail-step"><b>3</b> 랜덤채점</li>
+                <li class="rail-step"><b>4</b> 실데이터</li>
+              </ol>
+              
+            </header>
+            <div class="stage-body stage-body--sub">
+              <div class="stage-main">
+                <div class="stage-id">
+                  <span class="stage-badge">2</span>
+                  <div>
+                    <p class="stage-kicker">2단계</p>
+                    <h2 class="stage-title">입력 보조</h2>
+                  </div>
+                </div>
+                <p class="stage-lead">빗금치기·드래그·자동정렬로 입력을 도와주기</p>
+                <div class="stage-key">
+                  <span class="stage-key-label">핵심</span>
+                  <p>변량 빠뜨림 방지(빗금·드래그)와 정렬 자동화로 시간을 줄여, 분포를 읽는 본질에 집중한다.</p>
+                </div>
+                <div class="aug-toolbar">
+                  <span class="aug-toolbar-label">입력 방식</span>
+                  <div class="aug-modes" role="group" aria-label="입력 방식 선택">
+                    <button class="aug-mode is-active" id="modeHatch" type="button">✏️ 빗금</button>
+                    <button class="aug-mode" id="modeDrag" type="button">✋ 드래그</button>
+                  </div>
+                  <span class="aug-counter" id="augCounter" aria-live="polite">30개 중 0개 배치 · 30개 남음</span>
+                </div>
+                <div class="data-card">
+                  <p class="data-title">○○년 4월 서울특별시 미세먼지(PM2.5) 농도 <span class="data-unit">단위: ㎍/㎥ · 변량 30개</span></p>
+                  <p class="aug-hint" id="augHint">변량을 클릭한 뒤, 넣을 줄기 행을 클릭하세요.</p>
+                  <div class="data-grid" id="augGrid"></div>
+                </div>
+              </div>
+              <aside class="stage-visual">
+                <div class="frame-card">
+                  <div class="frame-head">줄기와 잎 그림 — 자동 정렬</div>
+                  <table class="frame-table aug-frame">
+                    <thead><tr><th>줄기</th><th>잎</th></tr></thead>
+                    <tbody id="augRows"></tbody>
+                  </table>
+                  <p class="frame-note">🧹 변량을 옮기면 잎이 자동 정렬되고 원본엔 빗금 — 빠뜨림·재정렬 걱정 없이 분포에 집중(정답 판단은 다음 단계).</p>
+                  <div class="frame-meta">
+                    <label class="meta-field">학번 <input class="meta-in" id="augStuNo" type="text" inputmode="numeric" aria-label="학번"></label>
+                    <label class="meta-field">이름 <input class="meta-in" id="augStuName" type="text" aria-label="이름"></label>
+                  </div>
+                  <div class="frame-actions">
+                    <button class="btn-ghost-sm" id="augReset" type="button">초기화</button>
+                    <button class="btn-download" id="augDownload" type="button">📥 줄기와 잎 그림 이미지로 저장</button>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ===== 3. 수정 (M) ===== -->
+          <section class="slide stage stage--mod" aria-roledescription="슬라이드" aria-label="3단계 수정">
+            <header class="stage-head">
+              <ol class="rail">
+                <li class="rail-step is-done"><b>1</b> 활동지</li>
+                <li class="rail-step is-done"><b>2</b> 입력보조</li>
+                <li class="rail-step is-active"><b>3</b> 랜덤채점</li>
+                <li class="rail-step"><b>4</b> 실데이터</li>
+              </ol>
+              
+            </header>
+            <div class="stage-body stage-body--sub">
+              <div class="stage-main">
+                <div class="stage-id">
+                  <span class="stage-badge">3</span>
+                  <div>
+                    <p class="stage-kicker">3단계</p>
+                    <h2 class="stage-title">랜덤 출제·채점</h2>
+                  </div>
+                </div>
+                <p class="stage-lead">변량을 랜덤 출제 + 정답 판단·스캐폴딩 피드백</p>
+                <div class="stage-key">
+                  <span class="stage-key-label">핵심</span>
+                  <p>설명 후 매번 새 변량으로 무한 연습(답을 모르니 진짜 이해를 확인) + 답을 알려주지 않고 힌트로 안내.</p>
+                </div>
+                <div class="aug-toolbar">
+                  <span class="aug-toolbar-label">입력 방식</span>
+                  <div class="aug-modes" role="group" aria-label="입력 방식 선택">
+                    <button class="aug-mode is-active" id="modModeHatch" type="button">✏️ 빗금</button>
+                    <button class="aug-mode" id="modModeDrag" type="button">✋ 드래그</button>
+                  </div>
+                  <button class="btn-ghost-sm" id="modNew" type="button">🎲 새 문제</button>
+                  <span class="aug-counter" id="modCounter" aria-live="polite"></span>
+                </div>
+                <div class="data-card">
+                  <p class="data-title">랜덤 출제 — 미세먼지(PM2.5) 농도 <span class="data-unit">단위: ㎍/㎥ · 변량 30개</span></p>
+                  <p class="aug-hint" id="modHint"></p>
+                  <div class="data-grid" id="modGrid"></div>
+                </div>
+              </div>
+              <aside class="stage-visual">
+                <div class="frame-card">
+                  <div class="frame-head">줄기와 잎 그림 — 채점 연습</div>
+                  <table class="frame-table aug-frame">
+                    <thead><tr><th>줄기</th><th>잎</th></tr></thead>
+                    <tbody id="modRows"></tbody>
+                  </table>
+                  <p class="frame-note">🎯 새 문제로 무한 연습 → 채점하면 정답 여부와 힌트를 받아요(정답은 직접 알려주지 않음).</p>
+                  <div class="frame-meta">
+                    <label class="meta-field">학번 <input class="meta-in" id="modStuNo" type="text" inputmode="numeric" aria-label="학번"></label>
+                    <label class="meta-field">이름 <input class="meta-in" id="modStuName" type="text" aria-label="이름"></label>
+                  </div>
+                  <div class="frame-actions">
+                    <button class="btn-ghost-sm" id="modReset" type="button">초기화</button>
+                    <button class="btn-ghost-sm" id="modReveal" type="button">🔑 정답</button>
+                    <button class="btn-download" id="modGrade" type="button">✅ 채점</button>
+                    <button class="btn-download" id="modDownload" type="button">📥 저장</button>
+                  </div>
+                  <div class="mod-feedback" id="modFeedback" role="status" aria-live="polite" hidden></div>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ===== 4. 재정의 (R) — 앰버 강조, 사다리 맨 위 ===== -->
+          <section class="slide stage stage--red" aria-roledescription="슬라이드" aria-label="4단계 재정의">
+            <header class="stage-head">
+              <ol class="rail">
+                <li class="rail-step is-done"><b>1</b> 활동지</li>
+                <li class="rail-step is-done"><b>2</b> 입력보조</li>
+                <li class="rail-step is-done"><b>3</b> 랜덤채점</li>
+                <li class="rail-step is-active"><b>4</b> 실데이터</li>
+              </ol>
+              
+            </header>
+            <div class="stage-body r-body">
+              <div class="r-top">
+                <div class="stage-id stage-id--sm">
+                  <span class="stage-badge">4</span>
+                  <div>
+                    <p class="stage-kicker">4단계</p>
+                    <h2 class="stage-title">진짜 데이터 탐구</h2>
+                  </div>
+                  <p class="stage-lead--inline">진짜 데이터를 불러와 비교·탐구 — 변량은 <b>맥락을 지닌 수</b></p>
+                </div>
+                <div class="r-controls">
+                  <span class="r-ctl-tag">자료 A</span>
+                  <select id="rCityA" aria-label="자료 A 도시"></select>
+                  <input id="rYearA" class="r-year" type="number" min="2000" max="2099" placeholder="년" aria-label="자료 A 연도">
+                  <input id="rMonthA" class="r-month" type="number" min="1" max="12" placeholder="월" aria-label="자료 A 월">
+                  <span class="r-vs">vs</span>
+                  <span class="r-ctl-tag r-ctl-tag--b">자료 B</span>
+                  <select id="rCityB" aria-label="자료 B 도시"></select>
+                  <input id="rYearB" class="r-year" type="number" min="2000" max="2099" placeholder="년" aria-label="자료 B 연도">
+                  <input id="rMonthB" class="r-month" type="number" min="1" max="12" placeholder="월" aria-label="자료 B 월">
+                  <button class="btn-download" id="rLoad" type="button">📡 불러오기</button>
+                </div>
+              </div>
+              <div class="r-main">
+                <div class="b2b-card">
+                  <div class="b2b-scroll">
+                    <table class="b2b-table">
+                      <thead><tr><th class="b2b-a" id="rHeadA">자료 A</th><th class="b2b-s">줄기</th><th class="b2b-b" id="rHeadB">자료 B</th></tr></thead>
+                      <tbody id="rRows"></tbody>
+                    </table>
+                  </div>
+                  <div class="b2b-stats"><span id="rStatA"></span><span id="rStatB"></span></div>
+                </div>
+                <aside class="r-panel">
+                  <div class="r-ask">🔎 궁금한 두 자료를 비교·분석해 <b>의미 있는 정보</b>를 만들어 보자.</div>
+                  <textarea id="rAnalysis" class="r-analysis"></textarea>
+                  <div class="r-story" id="rStory">잎을 클릭하면 그 수의 이야기가 나와요. ⭐는 사건이 있던 날.</div>
+                  <div class="frame-meta">
+                    <label class="meta-field">학번 <input class="meta-in" id="rStuNo" type="text" inputmode="numeric" aria-label="학번"></label>
+                    <label class="meta-field">이름 <input class="meta-in" id="rStuName" type="text" aria-label="이름"></label>
+                  </div>
+                  <div class="r-actions">
+                    <button class="btn-download" id="rDownload" type="button">📥 분석 결과 저장</button>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </section>
+
+        </div><!-- /track -->
+      </div><!-- /deck -->
+    </div><!-- /stage-area -->
+
+    <!-- ===== 네비게이션 ===== -->
+    <nav class="nav" aria-label="슬라이드 이동">
+      <button class="nav-btn" id="prevBtn" type="button" aria-label="이전 슬라이드">←</button>
+      <span class="nav-indicator" id="indicator" aria-live="polite"></span>
+      <button class="nav-btn" id="nextBtn" type="button" aria-label="다음 슬라이드">→</button>
+    </nav>
+
+  </div><!-- /viewport -->
+
+  <footer class="watermark">Made by HosungT</footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var deck      = document.getElementById("deck");
+      var track     = document.getElementById("track");
+      var prevBtn   = document.getElementById("prevBtn");
+      var nextBtn   = document.getElementById("nextBtn");
+      var indicator = document.getElementById("indicator");
+      var area      = document.querySelector(".stage-area");
+      var slides    = Array.prototype.slice.call(track.children);
+
+      var SLIDE_W = 1280, SLIDE_H = 720;
+      var total = slides.length;     // 표지 + 4단계 = 5
+      var index = 0;
+
+      // 표지를 뺀 단계 번호 라벨 (표지는 "표지", 단계는 "n / 4")
+      function labelFor(i) {
+        if (i === 0) return { main: "표지", sub: "한눈에 보기" };
+        return { main: i + " / " + (total - 1), sub: "단계" };
+      }
+
+      function render() {
+        track.style.transform = "translateX(" + (-index * SLIDE_W) + "px)";
+
+        prevBtn.disabled = (index === 0);
+        nextBtn.disabled = (index === total - 1);
+
+        var lab = labelFor(index);
+        indicator.innerHTML = lab.main + "<small>" + lab.sub + "</small>";
+        indicator.setAttribute("aria-label", lab.main + ", " + lab.sub);
+
+        slides.forEach(function (s, i) {
+          s.setAttribute("aria-hidden", i === index ? "false" : "true");
+        });
+      }
+
+      function go(delta) {
+        var next = index + delta;
+        if (next < 0) next = 0;
+        if (next > total - 1) next = total - 1;
+        if (next === index) return;
+        index = next;
+        render();
+      }
+
+      function goTo(i) {
+        if (i < 0 || i > total - 1 || i === index) return;
+        index = i;
+        render();
+      }
+
+      // 화면 크기에 맞춰 1280×720 캔버스를 통째로 scale
+      function fit() {
+        var availW = area.clientWidth - 16;
+        var availH = area.clientHeight - 16;
+        var scale = Math.min(availW / SLIDE_W, availH / SLIDE_H);
+        if (!isFinite(scale) || scale <= 0) scale = 1;
+        deck.style.transform = "scale(" + scale + ")";
+      }
+
+      // ----- 이벤트 -----
+      prevBtn.addEventListener("click", function () { go(-1); });
+      nextBtn.addEventListener("click", function () { go(1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+        // 입력칸·버튼 포커스 시 네비 키를 가로채지 않음
+        // (잎을 "22 23 25"처럼 띄어쓰기로 입력 / 버튼은 Space·Enter로 직접 동작)
+        var t = e.target, tag = t && t.tagName;
+        if (t && (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable)) return;
+        if ((tag === "BUTTON" || tag === "A") && (e.key === " " || e.key === "Enter")) return;
+        switch (e.key) {
+          case "ArrowLeft":
+          case "PageUp":
+            e.preventDefault(); go(-1); break;
+          case "ArrowRight":
+          case "PageDown":
+          case " ":
+            e.preventDefault(); go(1); break;
+          case "Home":
+            e.preventDefault(); goTo(0); break;
+          case "End":
+            e.preventDefault(); goTo(total - 1); break;
+        }
+      });
+
+      // 터치 스와이프 (태블릿)
+      var touchX = null, touchY = null;
+      deck.addEventListener("touchstart", function (e) {
+        touchX = e.changedTouches[0].clientX;
+        touchY = e.changedTouches[0].clientY;
+      }, { passive: true });
+      deck.addEventListener("touchend", function (e) {
+        if (touchX === null) return;
+        var dx = e.changedTouches[0].clientX - touchX;
+        var dy = e.changedTouches[0].clientY - touchY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+        touchX = null; touchY = null;
+      }, { passive: true });
+
+      window.addEventListener("resize", fit);
+      window.addEventListener("pageshow", fit);
+
+      // ----- 줄기와 잎 그림 PNG 저장 (Canvas 직접 렌더, 외부 의존성 없음) -----
+      var PLOT_TITLE = "○○년 4월 서울특별시 미세먼지(PM2.5) 농도";
+      var PLOT_KEY = "(1|2는 12 ㎍/㎥)";
+      var FONT = "'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif";
+
+      function buildInfo(noId, nameId) {
+        var no = ((document.getElementById(noId) || {}).value || "").trim();
+        var nm = ((document.getElementById(nameId) || {}).value || "").trim();
+        var parts = [];
+        if (no) parts.push("학번 " + no);
+        if (nm) parts.push("이름 " + nm);
+        return parts.join("    ");
+      }
+
+      // rows: [{stem, leaves:[문자열...]}], infoText: "학번 .. 이름 .." (없으면 "")
+      function drawPlotPng(rows, infoText, filename, title) {
+        // 레이아웃 (CSS px, 이후 2배 스케일로 또렷하게)
+        var padX = 28;
+        var topPad = 20, infoH = 30, titleH = 44;
+        var headerH = 42, rowH = 40, bottomPad = 22;
+        var infoBlock = infoText ? infoH : 0;
+        var titleTop = topPad + infoBlock;
+        var tableTop = titleTop + titleH;
+        var stemColX = padX, stemColW = 96;
+        var dividerX = stemColX + stemColW;
+        var leafStartX = dividerX + 26, leafStep = 26;
+
+        var maxLeaves = 0;
+        for (var m = 0; m < rows.length; m++) {
+          if (rows[m].leaves.length > maxLeaves) maxLeaves = rows[m].leaves.length;
+        }
+        var W = Math.max(820, leafStartX + maxLeaves * leafStep + padX);
+        var tableH = headerH + rowH * rows.length;
+        var H = tableTop + tableH + bottomPad;
+
+        var scale = 2;
+        var canvas = document.createElement("canvas");
+        canvas.width = W * scale;
+        canvas.height = H * scale;
+        var ctx = canvas.getContext("2d");
+        ctx.scale(scale, scale);
+        ctx.textBaseline = "middle";
+
+        // 배경
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        // 학번 / 이름 (입력했을 때만, 우측 상단)
+        if (infoText) {
+          ctx.fillStyle = "#495057";
+          ctx.font = "600 15px " + FONT;
+          ctx.textAlign = "right";
+          ctx.fillText(infoText, W - padX, topPad + infoH / 2);
+        }
+
+        // 제목 + 키
+        ctx.fillStyle = "#212529";
+        ctx.font = "700 21px " + FONT;
+        ctx.textAlign = "center";
+        ctx.fillText(title || PLOT_TITLE, W / 2, titleTop + titleH / 2);
+        ctx.fillStyle = "#495057";
+        ctx.font = "500 14px " + FONT;
+        ctx.textAlign = "right";
+        ctx.fillText(PLOT_KEY, W - padX, titleTop + titleH / 2 + 1);
+
+        // 헤더 배경 + 텍스트
+        ctx.fillStyle = "#f1f3f5";
+        ctx.fillRect(padX, tableTop, W - padX * 2, headerH);
+        ctx.fillStyle = "#343a40";
+        ctx.font = "700 16px " + FONT;
+        ctx.textAlign = "center";
+        ctx.fillText("줄기", stemColX + stemColW / 2, tableTop + headerH / 2);
+        ctx.fillText("잎", dividerX + (W - padX - dividerX) / 2, tableTop + headerH / 2);
+
+        // 선: 헤더 아래 가로선 + 세로 구분선
+        ctx.strokeStyle = "#adb5bd";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padX, tableTop + headerH + 0.5);
+        ctx.lineTo(W - padX, tableTop + headerH + 0.5);
+        ctx.moveTo(dividerX + 0.5, tableTop);
+        ctx.lineTo(dividerX + 0.5, tableTop + tableH);
+        ctx.stroke();
+
+        // 행: 줄기(가운데) + 잎(고정 간격)
+        for (var r = 0; r < rows.length; r++) {
+          var y = tableTop + headerH + rowH * r + rowH / 2;
+          ctx.fillStyle = "#212529";
+          ctx.textAlign = "center";
+          ctx.font = "700 18px " + FONT;
+          ctx.fillText(rows[r].stem, stemColX + stemColW / 2, y);
+          ctx.textAlign = "left";
+          ctx.font = "600 17px " + FONT;
+          var lv = rows[r].leaves;
+          for (var k = 0; k < lv.length; k++) {
+            ctx.fillText(lv[k], leafStartX + k * leafStep, y);
+          }
+          if (r < rows.length - 1) {
+            ctx.strokeStyle = "#e9ecef";
+            ctx.beginPath();
+            ctx.moveTo(padX, tableTop + headerH + rowH * (r + 1) + 0.5);
+            ctx.lineTo(W - padX, tableTop + headerH + rowH * (r + 1) + 0.5);
+            ctx.stroke();
+          }
+        }
+
+        // 외곽 박스
+        ctx.strokeStyle = "#dee2e6";
+        ctx.strokeRect(padX + 0.5, tableTop + 0.5, W - padX * 2 - 1, tableH - 1);
+
+        // 다운로드
+        var a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = filename || "줄기와잎그림.png";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      // 등맞댄(back-to-back) 비교 그림 PNG
+      function drawBackToBackPng(o) {
+        var padX = 30, topPad = 20, infoH = 30, titleH = 46, headerH = 38, rowH = 34, bottomPad = 24;
+        var stemColW = 70, step = 22;
+        var maxL = 0, maxR = 0;
+        for (var i = 0; i < o.stems.length; i++) {
+          var s0 = o.stems[i];
+          maxL = Math.max(maxL, (o.leftByStem[s0] || []).length);
+          maxR = Math.max(maxR, (o.rightByStem[s0] || []).length);
+        }
+        var leftW = maxL * step + 24, rightW = maxR * step + 24;
+        var contentW = padX + leftW + stemColW + rightW + padX;
+        var W = Math.max(640, contentW);
+        var extra = (W - contentW) / 2;
+        var stemColX = padX + leftW + extra;
+        var stemCenter = stemColX + stemColW / 2;
+
+        var analysis = (o.analysis || "").trim();
+        var aMax = Math.max(16, Math.floor((W - 2 * padX) / 16));
+        var aLines = [];
+        if (analysis) {
+          analysis.split("\n").forEach(function (para) {
+            if (!para.length) { aLines.push(""); return; }
+            for (var ci = 0; ci < para.length; ci += aMax) aLines.push(para.slice(ci, ci + aMax));
+          });
+        }
+        var analysisH = analysis ? (26 + aLines.length * 20 + 14) : 0;
+
+        var infoBlock = o.infoText ? infoH : 0;
+        var titleTop = topPad + infoBlock;
+        var tableTop = titleTop + titleH;
+        var tableH = headerH + rowH * o.stems.length;
+        var H = tableTop + tableH + analysisH + bottomPad;
+
+        var scale = 2;
+        var canvas = document.createElement("canvas");
+        canvas.width = W * scale; canvas.height = H * scale;
+        var ctx = canvas.getContext("2d"); ctx.scale(scale, scale); ctx.textBaseline = "middle";
+
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+
+        if (o.infoText) {
+          ctx.fillStyle = "#495057"; ctx.font = "600 15px " + FONT; ctx.textAlign = "right";
+          ctx.fillText(o.infoText, W - padX, topPad + infoH / 2);
+        }
+        ctx.fillStyle = "#212529"; ctx.font = "700 20px " + FONT; ctx.textAlign = "center";
+        ctx.fillText("미세먼지(PM2.5) 비교 줄기와 잎 그림", W / 2, titleTop + 14);
+        ctx.font = "600 14px " + FONT; ctx.fillStyle = "#495057";
+        ctx.fillText(o.leftLabel + "  vs  " + o.rightLabel + "    " + PLOT_KEY, W / 2, titleTop + 34);
+
+        ctx.fillStyle = "#f1f3f5"; ctx.fillRect(padX, tableTop, W - 2 * padX, headerH);
+        ctx.fillStyle = "#fdecc8"; ctx.fillRect(stemColX, tableTop, stemColW, headerH);
+        ctx.fillStyle = "#343a40"; ctx.font = "700 14px " + FONT; ctx.textAlign = "center";
+        ctx.fillText("줄기", stemCenter, tableTop + headerH / 2);
+        ctx.fillText(o.leftLabel, (padX + stemColX) / 2, tableTop + headerH / 2);
+        ctx.fillText(o.rightLabel, (stemColX + stemColW + (W - padX)) / 2, tableTop + headerH / 2);
+
+        ctx.strokeStyle = "#f0b73d"; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(stemColX + 0.5, tableTop); ctx.lineTo(stemColX + 0.5, tableTop + tableH);
+        ctx.moveTo(stemColX + stemColW - 0.5, tableTop); ctx.lineTo(stemColX + stemColW - 0.5, tableTop + tableH);
+        ctx.stroke();
+        ctx.strokeStyle = "#adb5bd"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padX, tableTop + headerH + 0.5); ctx.lineTo(W - padX, tableTop + headerH + 0.5); ctx.stroke();
+
+        for (var r = 0; r < o.stems.length; r++) {
+          var st = o.stems[r];
+          var y = tableTop + headerH + rowH * r + rowH / 2;
+          ctx.fillStyle = "#8a5a00"; ctx.font = "700 17px " + FONT; ctx.textAlign = "center";
+          ctx.fillText(st, stemCenter, y);
+          ctx.fillStyle = "#212529"; ctx.font = "600 16px " + FONT; ctx.textAlign = "center";
+          var lv = o.leftByStem[st] || [];
+          for (var k = 0; k < lv.length; k++) ctx.fillText(lv[k], stemColX - 14 - k * step, y);
+          var rv = o.rightByStem[st] || [];
+          for (var k2 = 0; k2 < rv.length; k2++) ctx.fillText(rv[k2], stemColX + stemColW + 14 + k2 * step, y);
+          if (r < o.stems.length - 1) {
+            ctx.strokeStyle = "#f1f3f5"; ctx.beginPath();
+            ctx.moveTo(padX, tableTop + headerH + rowH * (r + 1) + 0.5);
+            ctx.lineTo(W - padX, tableTop + headerH + rowH * (r + 1) + 0.5); ctx.stroke();
+          }
+        }
+        ctx.strokeStyle = "#dee2e6"; ctx.strokeRect(padX + 0.5, tableTop + 0.5, W - 2 * padX - 1, tableH - 1);
+
+        if (analysis) {
+          var ay = tableTop + tableH + 22;
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#8a5a00"; ctx.font = "700 14px " + FONT;
+          ctx.fillText("📝 분석", padX, ay);
+          ctx.fillStyle = "#212529"; ctx.font = "400 14px " + FONT;
+          for (var ai2 = 0; ai2 < aLines.length; ai2++) ctx.fillText(aLines[ai2], padX, ay + 22 + ai2 * 20);
+        }
+
+        var dl = document.createElement("a");
+        dl.href = canvas.toDataURL("image/png");
+        dl.download = "미세먼지비교_줄기와잎.png";
+        document.body.appendChild(dl); dl.click(); document.body.removeChild(dl);
+      }
+
+      // 대체(S): 입력칸에서 수집해 저장
+      var dlBtn = document.getElementById("dlPlot");
+      if (dlBtn) dlBtn.addEventListener("click", function () {
+        var stemEls = document.querySelectorAll(".stem-in");
+        var leafEls = document.querySelectorAll(".leaf-in");
+        var rows = [];
+        for (var i = 0; i < stemEls.length; i++) {
+          var stem = (stemEls[i].value || "").trim();
+          var leaves = (((leafEls[i] || {}).value) || "").trim().split(/[\s,]+/).filter(Boolean);
+          if (stem === "" && leaves.length === 0) continue;
+          rows.push({ stem: stem, leaves: leaves });
+        }
+        if (rows.length === 0) { alert("먼저 줄기와 잎을 입력해 주세요."); return; }
+        drawPlotPng(rows, buildInfo("stuNo", "stuName"), "줄기와잎그림_미세먼지.png");
+      });
+
+      // ===== 줄기와 잎 배치 엔진 (확대·수정·재정의 공용) =====
+      function computeStems(values) {
+        var min = Infinity, max = -Infinity;
+        for (var i = 0; i < values.length; i++) {
+          var s = Math.floor(values[i] / 10);
+          if (s < min) min = s;
+          if (s > max) max = s;
+        }
+        var out = [];
+        if (min === Infinity) return out;
+        for (var k = min; k <= max; k++) out.push(k);
+        return out;
+      }
+
+      function createPlotBuilder(cfg) {
+        var grid = document.getElementById(cfg.gridId);
+        var rows = document.getElementById(cfg.rowsId);
+        if (!grid || !rows) return null;
+        var counter = cfg.counterId ? document.getElementById(cfg.counterId) : null;
+        var hint = cfg.hintId ? document.getElementById(cfg.hintId) : null;
+        var hatchBtn = document.getElementById(cfg.modeHatchId);
+        var dragBtn = document.getElementById(cfg.modeDragId);
+        var onChange = cfg.onChange || function () {};
+
+        var values = [], used = [], stemOf = [], stems = [];
+        var mode = "hatch", pending = null, dropStem = null;
+        var wrong = {}; // 채점에서 '틀림'으로 표시된 변량 index 집합
+
+        function placedFor(s) {
+          var out = [];
+          for (var i = 0; i < values.length; i++) {
+            if (used[i] && stemOf[i] === s) out.push({ idx: i, leaf: values[i] % 10 });
+          }
+          out.sort(function (a, b) { return a.leaf - b.leaf; });
+          return out;
+        }
+        function placedCount() {
+          var n = 0;
+          for (var i = 0; i < used.length; i++) if (used[i]) n++;
+          return n;
+        }
+        function paintDrop() {
+          var cells = rows.querySelectorAll(".aug-leaf-cell");
+          for (var i = 0; i < cells.length; i++) {
+            cells[i].classList.toggle("is-drop", +cells[i].dataset.stem === dropStem);
+          }
+        }
+        function renderGrid() {
+          var html = "";
+          for (var idx = 0; idx < values.length; idx++) {
+            var cls = "data-cell aug-cell";
+            if (used[idx]) cls += " is-used";
+            if (pending === idx) cls += " is-pending";
+            var drag = (mode === "drag" && !used[idx]) ? "true" : "false";
+            html += '<button type="button" class="' + cls + '" data-idx="' + idx + '" draggable="' + drag + '">' + values[idx] + '</button>';
+          }
+          grid.innerHTML = html;
+        }
+        function renderRows() {
+          var html = "";
+          stems.forEach(function (s) {
+            var placed = placedFor(s);
+            var inner = placed.length
+              ? placed.map(function (p) {
+                  return '<span class="aug-leaf' + (wrong[p.idx] ? " is-wrong" : "") + '" data-idx="' + p.idx + '" title="클릭하면 빼기">' + p.leaf + '</span>';
+                }).join("")
+              : '<span class="aug-leaf-empty">여기에 잎이 들어갑니다</span>';
+            var drop = (dropStem === s) ? " is-drop" : "";
+            html += '<tr><td class="stem-cell" data-stem="' + s + '">' + s + '</td>'
+                  + '<td class="aug-leaf-cell' + drop + '" data-stem="' + s + '" tabindex="0" role="button" aria-label="줄기 ' + s + '에 넣기"><div class="aug-leaves">' + inner + '</div></td></tr>';
+          });
+          rows.innerHTML = html;
+        }
+        function updateStatus() {
+          if (counter) {
+            counter.textContent = values.length + "개 중 " + placedCount() + "개 배치 · " + (values.length - placedCount()) + "개 남음";
+          }
+          if (hint) {
+            hint.textContent = mode === "drag"
+              ? "변량을 끌어서 알맞은 줄기 행에 놓으세요 · 배치한 변량을 클릭하면 취소."
+              : (pending === null ? "변량을 클릭한 뒤, 넣을 줄기 행을 클릭하세요 · 배치한 변량을 클릭하면 취소." : "이제 넣을 줄기 행을 클릭하세요.");
+          }
+        }
+        function render() {
+          // 재렌더 전 포커스 기억 → 복원 (키보드 흐름 유지)
+          var act = document.activeElement;
+          var fIdx = (act && act.classList && act.classList.contains("aug-cell") && grid.contains(act)) ? act.dataset.idx : null;
+          var fStem = (act && act.classList && act.classList.contains("aug-leaf-cell") && rows.contains(act)) ? act.dataset.stem : null;
+
+          renderGrid();
+          renderRows();
+          updateStatus();
+          onChange();
+
+          if (fIdx != null) {
+            var fc = grid.querySelector('.aug-cell[data-idx="' + fIdx + '"]');
+            if (fc) fc.focus();
+          } else if (fStem != null) {
+            var fr = rows.querySelector('.aug-leaf-cell[data-stem="' + fStem + '"]');
+            if (fr) fr.focus();
+          }
+        }
+        function placeInto(stem) {
+          if (pending === null) return;
+          used[pending] = true; stemOf[pending] = stem;
+          pending = null; render();
+        }
+        function setMode(m) {
+          if (m === mode) return; // 같은 모드 재클릭은 무시(입력 보존)
+          mode = m; pending = null; dropStem = null; wrong = {};
+          for (var i = 0; i < used.length; i++) { used[i] = false; stemOf[i] = null; }
+          if (hatchBtn) hatchBtn.classList.toggle("is-active", m === "hatch");
+          if (dragBtn) dragBtn.classList.toggle("is-active", m === "drag");
+          render();
+        }
+
+        if (hatchBtn) hatchBtn.addEventListener("click", function () { setMode("hatch"); });
+        if (dragBtn) dragBtn.addEventListener("click", function () { setMode("drag"); });
+
+        grid.addEventListener("click", function (e) {
+          var cell = e.target.closest(".aug-cell"); if (!cell) return;
+          var idx = +cell.dataset.idx;
+          if (used[idx]) { used[idx] = false; stemOf[idx] = null; delete wrong[idx]; pending = null; render(); return; }
+          if (mode === "hatch") { pending = (pending === idx ? null : idx); render(); }
+        });
+        grid.addEventListener("dragstart", function (e) {
+          var cell = e.target.closest(".aug-cell"); if (!cell) return;
+          var idx = +cell.dataset.idx;
+          if (mode !== "drag" || used[idx]) { e.preventDefault(); return; }
+          e.dataTransfer.setData("text/plain", String(idx));
+          e.dataTransfer.effectAllowed = "move";
+        });
+        grid.addEventListener("dragend", function () {
+          if (dropStem !== null) { dropStem = null; paintDrop(); }
+        });
+
+        rows.addEventListener("click", function (e) {
+          // 배치할 변량이 대기 중이면(빗금 모드) 우선 배치 — 키보드 흐름과 일치
+          if (mode === "hatch" && pending !== null) {
+            var tdp = e.target.closest("[data-stem]");
+            if (tdp) { placeInto(+tdp.dataset.stem); return; }
+          }
+          // 잎 칩 클릭 → 그 변량을 빼서 좌측 자료로 되돌림 (틀린 빨강 잎 제거 포함)
+          var leaf = e.target.closest(".aug-leaf");
+          if (leaf && leaf.dataset.idx != null) {
+            var li = +leaf.dataset.idx;
+            used[li] = false; stemOf[li] = null; delete wrong[li];
+            render(); return;
+          }
+        });
+        rows.addEventListener("keydown", function (e) {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          var td = e.target.closest(".aug-leaf-cell"); if (!td) return;
+          e.preventDefault(); e.stopPropagation();
+          if (mode === "hatch" && pending !== null) placeInto(+td.dataset.stem);
+        });
+        rows.addEventListener("dragover", function (e) {
+          if (mode !== "drag") return;
+          var td = e.target.closest("[data-stem]"); if (!td) return;
+          e.preventDefault(); e.dataTransfer.dropEffect = "move";
+          var s = +td.dataset.stem;
+          if (dropStem !== s) { dropStem = s; paintDrop(); }
+        });
+        rows.addEventListener("dragleave", function (e) {
+          var td = e.target.closest("[data-stem]"); if (!td) return;
+          if (!rows.contains(e.relatedTarget)) { dropStem = null; paintDrop(); }
+        });
+        rows.addEventListener("drop", function (e) {
+          if (mode !== "drag") return;
+          var td = e.target.closest("[data-stem]"); if (!td) return;
+          e.preventDefault();
+          var idx = parseInt(e.dataTransfer.getData("text/plain"), 10);
+          if (!isNaN(idx)) { used[idx] = true; stemOf[idx] = +td.dataset.stem; }
+          dropStem = null; render();
+        });
+
+        return {
+          load: function (vals) {
+            values = vals.slice(); used = []; stemOf = [];
+            for (var i = 0; i < values.length; i++) { used.push(false); stemOf.push(null); }
+            stems = computeStems(values);
+            pending = null; dropStem = null; wrong = {}; render();
+          },
+          reset: function () {
+            for (var i = 0; i < used.length; i++) { used[i] = false; stemOf[i] = null; }
+            pending = null; dropStem = null; wrong = {}; render();
+          },
+          fillCorrect: function () {
+            for (var i = 0; i < values.length; i++) { used[i] = true; stemOf[i] = Math.floor(values[i] / 10); }
+            pending = null; dropStem = null; wrong = {}; render();
+          },
+          setWrong: function (indices) {
+            wrong = {};
+            for (var i = 0; i < indices.length; i++) wrong[indices[i]] = true;
+            render();
+          },
+          collectRows: function () {
+            return stems.map(function (s) { return { stem: String(s), leaves: placedFor(s).map(function (p) { return String(p.leaf); }) }; });
+          },
+          placedCount: placedCount,
+          values: function () { return values; },
+          used: function () { return used; },
+          stemOf: function () { return stemOf; }
+        };
+      }
+
+      // 확대(A): 고정 자료
+      var augBuilder = createPlotBuilder({
+        gridId: "augGrid", rowsId: "augRows", counterId: "augCounter", hintId: "augHint",
+        modeHatchId: "modeHatch", modeDragId: "modeDrag"
+      });
+      if (augBuilder) {
+        augBuilder.load([19, 38, 50, 19, 29, 16, 10, 18, 12, 15, 32, 34, 22, 29, 40, 14, 16, 17, 23, 18, 19, 16, 13, 13, 19, 14, 18, 14, 12, 15]);
+        var augResetBtn = document.getElementById("augReset");
+        if (augResetBtn) augResetBtn.addEventListener("click", function () { augBuilder.reset(); });
+        var augDlBtn = document.getElementById("augDownload");
+        if (augDlBtn) augDlBtn.addEventListener("click", function () {
+          if (!augBuilder.placedCount()) { alert("먼저 변량을 줄기와 잎 그림에 배치해 주세요."); return; }
+          drawPlotPng(augBuilder.collectRows(), buildInfo("augStuNo", "augStuName"), "줄기와잎그림_미세먼지.png");
+        });
+      }
+
+      // 수정(M): 랜덤 출제 + 채점 + 점진 힌트 + 교사용 정답 보기
+      var modFeedback = document.getElementById("modFeedback");
+      var modHintLevel = 0;
+
+      function modSetFeedback(kind, text) {
+        if (!modFeedback) return;
+        modFeedback.className = "mod-feedback mod-feedback--" + kind;
+        modFeedback.textContent = text;
+        modFeedback.hidden = false;
+      }
+      function modClearFeedback() {
+        if (!modFeedback) return;
+        modFeedback.hidden = true;
+        modFeedback.textContent = "";
+      }
+      function randomPM25() {
+        // 30개, 우편향(낮은 값이 더 많음), 대략 10~59 → 줄기 1~5
+        var out = [];
+        for (var i = 0; i < 30; i++) {
+          var v = 10 + Math.floor(Math.pow(Math.random(), 1.6) * 50);
+          if (v > 59) v = 59;
+          out.push(v);
+        }
+        return out;
+      }
+
+      var modBuilder = createPlotBuilder({
+        gridId: "modGrid", rowsId: "modRows", counterId: "modCounter", hintId: "modHint",
+        modeHatchId: "modModeHatch", modeDragId: "modModeDrag",
+        onChange: function () { modClearFeedback(); }
+      });
+
+      function gradeMod() {
+        var values = modBuilder.values(), used = modBuilder.used(), stemOf = modBuilder.stemOf();
+        var omitted = 0, misplaced = 0, badStems = {}, wrongIdx = [];
+        for (var i = 0; i < values.length; i++) {
+          if (!used[i]) { omitted++; continue; }
+          var correct = Math.floor(values[i] / 10);
+          if (stemOf[i] !== correct) { misplaced++; badStems[stemOf[i]] = true; wrongIdx.push(i); }
+        }
+        modBuilder.setWrong(wrongIdx);
+        if (omitted === 0 && misplaced === 0) {
+          modHintLevel = 0;
+          modSetFeedback("success", "정답! 🎉 모든 변량이 올바른 줄기에 정렬됐어요.");
+          return;
+        }
+        modHintLevel = Math.min(modHintLevel + 1, 3);
+        var msg;
+        if (modHintLevel === 1) {
+          msg = "아직 완성되지 않았어요. (안 넣은 변량 " + omitted + "개 · 자리가 의심되는 잎 " + misplaced + "개) 다시 살펴볼까요?";
+        } else if (modHintLevel === 2) {
+          msg = omitted > 0
+            ? "자료 상자에 빗금이 안 쳐진 수가 남아 있어요. 빠뜨린 변량을 모두 넣어 보세요. (남은 변량 " + omitted + "개)"
+            : "각 변량의 십의 자리를 줄기와 맞춰 보세요. 예: 23은 줄기 2.";
+        } else {
+          if (omitted > 0) {
+            msg = "아직 " + omitted + "개를 안 넣었어요. 자료 상자에서 빗금 안 된 수를 모두 찾아 넣으세요.";
+          } else {
+            var list = Object.keys(badStems).sort(function (a, b) { return a - b; });
+            msg = "줄기 " + list.join(", ") + " 행에 잘못 놓인 잎이 있어요. 각 잎의 십의 자리를 줄기와 다시 맞춰 보세요. (자리가 의심되는 잎 " + misplaced + "개)";
+          }
+        }
+        modSetFeedback("warning", msg);
+      }
+
+      function revealMod() {
+        var code = prompt("교사용 코드를 입력하세요:");
+        if (code == null) return;
+        if (code.trim().toLowerCase() === "hosungt") {
+          modBuilder.fillCorrect();
+          modHintLevel = 0;
+          modSetFeedback("info", "정답 그림입니다 (교사 공개). 학생에게 설명한 뒤 새 문제로 연습하세요.");
+        } else {
+          alert("코드가 올바르지 않습니다.");
+        }
+      }
+
+      if (modBuilder) {
+        modBuilder.load(randomPM25());
+        document.getElementById("modNew").addEventListener("click", function () {
+          modBuilder.load(randomPM25()); modHintLevel = 0; modClearFeedback();
+        });
+        document.getElementById("modReset").addEventListener("click", function () {
+          modBuilder.reset(); modHintLevel = 0; modClearFeedback();
+        });
+        document.getElementById("modGrade").addEventListener("click", gradeMod);
+        document.getElementById("modReveal").addEventListener("click", revealMod);
+        document.getElementById("modDownload").addEventListener("click", function () {
+          if (!modBuilder.placedCount()) { alert("먼저 변량을 줄기와 잎 그림에 배치해 주세요."); return; }
+          drawPlotPng(modBuilder.collectRows(), buildInfo("modStuNo", "modStuName"), "줄기와잎그림_연습.png", "미세먼지(PM2.5) 줄기와 잎 그림 (연습)");
+        });
+      }
+
+      // ===== 재정의(R): 도시·연·월 → (시뮬)실데이터 불러오기 → 비교·탐구 =====
+      var R_CITIES = ["서울", "대전", "부산"];
+      var R_BASE = { "서울": 28, "대전": 24, "부산": 20 };
+      var R_A = null, R_B = null, rLoading = false;
+
+      var rRows = document.getElementById("rRows");
+      var rStory = document.getElementById("rStory");
+      var rStatA = document.getElementById("rStatA");
+      var rStatB = document.getElementById("rStatB");
+      var rHeadA = document.getElementById("rHeadA");
+      var rHeadB = document.getElementById("rHeadB");
+
+      // 시드 기반 PRNG — 같은 (도시·연·월)이면 항상 같은 자료(실데이터처럼 일관)
+      function rHash(str) {
+        var h = 2166136261;
+        for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return h >>> 0;
+      }
+      function rRng(seed) {
+        var a = seed >>> 0;
+        return function () {
+          a = (a + 0x6D2B79F5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function genCityData(city, year, month) {
+        var rnd = rRng(rHash(city + "_" + year + "_" + month));
+        var base = R_BASE[city] || 25;
+        var seasonal = (month >= 3 && month <= 5) ? 1.25 : (month === 12 || month <= 2) ? 1.15 : (month >= 6 && month <= 8) ? 0.8 : 1.0;
+        var days = [];
+        for (var d = 1; d <= 30; d++) {
+          var v = Math.round(base * seasonal * (0.35 + Math.pow(rnd(), 1.5) * 1.3));
+          if (v < 5) v = 5;
+          if (v > 99) v = 99;
+          days.push({ d: d, v: v, s: null });
+        }
+        var dustChance = (month >= 3 && month <= 5) ? 0.95 : 0.35;
+        if (rnd() < dustChance) {
+          var di = Math.floor(rnd() * 30);
+          days[di].v = 74 + Math.floor(rnd() * 21);
+          days[di].s = (month >= 3 && month <= 5) ? "황사 유입 — 농도 급등" : "대기 정체로 고농도";
+        }
+        return { label: city + " " + year + "년 " + month + "월", days: days };
+      }
+
+      function rMedian(vals) {
+        var a = vals.slice().sort(function (x, y) { return x - y; });
+        var n = a.length;
+        return (n % 2) ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+      }
+      function rFmt(x) { return (x % 1 === 0) ? String(x) : x.toFixed(1); }
+      function rSideLeaves(ds, stem) {
+        var out = [];
+        ds.days.forEach(function (e, i) { if (Math.floor(e.v / 10) === stem) out.push({ leaf: e.v % 10, i: i, story: !!e.s, v: e.v }); });
+        out.sort(function (a, b) { return a.v - b.v; });
+        return out;
+      }
+      function rChip(side, p) {
+        return '<span class="r-leaf' + (p.story ? " is-outlier" : "") + '" data-side="' + side + '" data-i="' + p.i + '">' + p.leaf + '</span>';
+      }
+      function renderRedef() {
+        if (!R_A || !R_B) {
+          rRows.innerHTML = '<tr><td colspan="3" class="r-empty">도시·연도·월을 정하고 \'📡 불러오기\'를 누르면 자료가 나타나요.</td></tr>';
+          rStatA.textContent = ""; rStatB.textContent = "";
+          return;
+        }
+        rHeadA.textContent = R_A.label; rHeadB.textContent = R_B.label;
+        var allV = R_A.days.map(function (e) { return e.v; }).concat(R_B.days.map(function (e) { return e.v; }));
+        var stems = computeStems(allV);
+        var html = "";
+        stems.forEach(function (s) {
+          var la = rSideLeaves(R_A, s), lb = rSideLeaves(R_B, s);
+          var left = la.slice().reverse().map(function (p) { return rChip("A", p); }).join("");
+          var right = lb.map(function (p) { return rChip("B", p); }).join("");
+          html += '<tr><td class="b2b-a">' + left + '</td><td class="b2b-s">' + s + '</td><td class="b2b-b">' + right + '</td></tr>';
+        });
+        rRows.innerHTML = html;
+        var av = R_A.days.map(function (e) { return e.v; }), bv = R_B.days.map(function (e) { return e.v; });
+        rStatA.textContent = "n " + av.length + " · 중앙값 " + rFmt(rMedian(av)) + " · 최대 " + Math.max.apply(null, av);
+        rStatB.textContent = "n " + bv.length + " · 중앙값 " + rFmt(rMedian(bv)) + " · 최대 " + Math.max.apply(null, bv);
+        rStory.className = "r-story";
+        rStory.textContent = "잎을 클릭하면 그 수의 맥락을 볼 수 있어요.";
+      }
+      function rShowStory(side, i, chip) {
+        var ds = (side === "A") ? R_A : R_B;
+        if (!ds) return;
+        var e = ds.days[i];
+        var txt = ds.label + " " + e.d + "일 · " + e.v + " ㎍/㎥";
+        txt += e.s ? " — " + e.s : " ";
+        rStory.className = "r-story" + (e.s ? " r-story--outlier" : "");
+        rStory.textContent = (e.s ? "⭐ " : "") + txt;
+        var prev = rRows.querySelector(".r-leaf.is-active"); if (prev) prev.classList.remove("is-active");
+        chip.classList.add("is-active");
+      }
+      function rReadPanel(cityId, yearId, monthId) {
+        return {
+          city: document.getElementById(cityId).value,
+          year: parseInt(document.getElementById(yearId).value, 10),
+          month: parseInt(document.getElementById(monthId).value, 10)
+        };
+      }
+      function rValid(p) { return p.city && p.year >= 2000 && p.year <= 2099 && p.month >= 1 && p.month <= 12; }
+      function loadRedef() {
+        if (rLoading) return;
+        var a = rReadPanel("rCityA", "rYearA", "rMonthA");
+        var b = rReadPanel("rCityB", "rYearB", "rMonthB");
+        if (!rValid(a) || !rValid(b)) { alert("도시를 고르고, 2000년 이후의 연도와 1~12 사이의 월을 입력해 주세요."); return; }
+        rLoading = true;
+        var btn = document.getElementById("rLoad"); btn.disabled = true;
+        rRows.innerHTML = '<tr><td colspan="3" class="r-loading">📡 통계청 자료를 받아오는 중이에요…</td></tr>';
+        rStatA.textContent = ""; rStatB.textContent = "";
+        rHeadA.textContent = a.city + " " + a.year + "년 " + a.month + "월";
+        rHeadB.textContent = b.city + " " + b.year + "년 " + b.month + "월";
+        setTimeout(function () {
+          R_A = genCityData(a.city, a.year, a.month);
+          R_B = genCityData(b.city, b.year, b.month);
+          var ta = document.getElementById("rAnalysis"); if (ta) ta.value = ""; // 자료 바뀌면 분석 답안 초기화
+          rLoading = false; btn.disabled = false;
+          renderRedef();
+        }, 3000);
+      }
+      function downloadRedef() {
+        if (!R_A || !R_B) { alert("먼저 '📡 불러오기'로 자료를 불러와 주세요."); return; }
+        var allV = R_A.days.map(function (e) { return e.v; }).concat(R_B.days.map(function (e) { return e.v; }));
+        var stems = computeStems(allV);
+        var leftByStem = {}, rightByStem = {};
+        stems.forEach(function (s) {
+          leftByStem[s] = rSideLeaves(R_A, s).map(function (p) { return p.leaf; });
+          rightByStem[s] = rSideLeaves(R_B, s).map(function (p) { return p.leaf; });
+        });
+        var ta = document.getElementById("rAnalysis");
+        drawBackToBackPng({
+          stems: stems, leftLabel: R_A.label, rightLabel: R_B.label,
+          leftByStem: leftByStem, rightByStem: rightByStem,
+          infoText: buildInfo("rStuNo", "rStuName"), analysis: ta ? ta.value : ""
+        });
+      }
+      if (rRows && document.getElementById("rCityA")) {
+        var rCityA = document.getElementById("rCityA"), rCityB = document.getElementById("rCityB");
+        R_CITIES.forEach(function (c) {
+          rCityA.appendChild(new Option(c, c));
+          rCityB.appendChild(new Option(c, c));
+        });
+        rCityA.value = "서울"; rCityB.value = "부산";
+        document.getElementById("rYearA").value = "2023";
+        document.getElementById("rMonthA").value = "4";
+        document.getElementById("rYearB").value = "2024";
+        document.getElementById("rMonthB").value = "4";
+        document.getElementById("rLoad").addEventListener("click", loadRedef);
+        document.getElementById("rDownload").addEventListener("click", downloadRedef);
+        rRows.addEventListener("click", function (e) {
+          var chip = e.target.closest(".r-leaf"); if (!chip) return;
+          rShowStory(chip.dataset.side, +chip.dataset.i, chip);
+        });
+        renderRedef(); // 초기: 빈 안내 표시
+      }
+
+      // 초기화
+      fit();
+      render();
+    })();
+  </script>
+</body>
+</html>
